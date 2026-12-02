@@ -1,8 +1,6 @@
 services:
   backend:
-    build:
-      context: ./backend
-    image: ecommerce-mall-backend:latest
+    image: swr.ap-southeast-3.myhuaweicloud.com/devops-demo/ecommerce-mall-backend:backend_image_tag
     container_name: ecommerce-backend
     environment:
       NODE_ENV: production
@@ -12,9 +10,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    build:
-      context: ./frontend
-    image: ecommerce-mall-frontend:latest
+    image: swr.ap-southeast-3.myhuaweicloud.com/devops-demo/ecommerce-mall-frontend:frontend_image_tag
     container_name: ecommerce-frontend
     depends_on:
       - backend
