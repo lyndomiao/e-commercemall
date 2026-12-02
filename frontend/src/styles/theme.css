@@ -1,0 +1,109 @@
+:root {
+  --brand-green: #12a44b;
+  --brand-green-dark: #0b7a36;
+  --brand-green-light: #e7f7ee;
+  --brand-blue: #0a5aa8;
+  --brand-yellow: #ffc107;
+
+  --el-color-primary: #12a44b;
+  --el-color-primary-light-3: #4dbf7a;
+  --el-color-primary-light-5: #86d3a3;
+  --el-color-primary-light-7: #bfe9ce;
+  --el-color-primary-light-8: #d9f2e3;
+  --el-color-primary-light-9: #eef9f3;
+  --el-color-primary-dark-2: #0e8a3f;
+
+  --el-border-radius-base: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+  color: #1f2937;
+  background: #f4f6f8;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.price {
+  color: #e4393c;
+  font-weight: 700;
+}
+
+.price-old {
+  color: #9ca3af;
+  text-decoration: line-through;
+  font-weight: 400;
+  font-size: 0.85em;
+  margin-left: 6px;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 24px 0 16px;
+  color: #111827;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  margin: 32px 0 16px;
+}
+
+.section-title::before {
+  content: '';
+  width: 5px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--brand-green);
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.muted {
+  color: #6b7280;
+}
+
+.el-button--primary {
+  --el-button-bg-color: var(--brand-green);
+  --el-button-border-color: var(--brand-green);
+  --el-button-hover-bg-color: var(--brand-green-dark);
+  --el-button-hover-border-color: var(--brand-green-dark);
+  --el-button-active-bg-color: var(--brand-green-dark);
+  --el-button-active-border-color: var(--brand-green-dark);
+}
+
+@media (max-width: 560px) {
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+}
