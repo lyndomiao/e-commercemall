@@ -2,6 +2,8 @@
 
 A minimal e-commerce demo with a separate frontend and backend. The backend has no database — all product data is hardcoded in memory, so the app is easy to run and deploy on a Linux virtual machine.
 
+Build and deploy are **separate steps** for both frontend and backend: a `build.sh` produces the artifact / installs dependencies, and a separate script publishes or starts it. This lets you build once and deploy to one or more target machines.
+
 ## Tech Stack
 
 - **Frontend**: Vue 3 + Vite + Element Plus + Pinia + Vue Router (native `fetch`, no extra HTTP library)
@@ -19,8 +21,9 @@ ecommerce-mall/
 │   │   ├── routes/             # products, categories, cart, orders, auth
 │   │   └── utils/pricing.js    # Price / VAT / shipping calculation
 │   ├── package.json
-│   ├── start.sh                # VM start script (nohup + PID)
-│   └── stop.sh                 # VM stop script
+│   ├── build.sh                # Build step: install production deps (npm ci --omit=dev)
+│   ├── start.sh                # Deploy step: start in background (nohup + PID), no install
+│   └── stop.sh                 # Stop script
 ├── frontend/
 │   ├── src/
 │   │   ├── main.js
@@ -33,8 +36,9 @@ ecommerce-mall/
 │   │   └── styles/theme.css
 │   ├── nginx.conf              # Nginx site config (serves dist, SPA fallback)
 │   ├── package.json
-│   ├── start.sh                # VM build + deploy script (Nginx)
-│   └── stop.sh                 # VM disable-site script
+│   ├── build.sh                # Build step: npm ci + npm run build -> dist/
+│   ├── deploy.sh               # Deploy step: publish dist (dir or archive) to Nginx
+│   └── stop.sh                 # Disable-site script
 └── README.md
 ```
 
@@ -42,37 +46,60 @@ ecommerce-mall/
 
 - Node.js 20+ and npm
 - Nginx (`sudo dnf install -y nginx` or `sudo yum install -y nginx`)
+- `unzip` only if you deploy `.zip` archives
 
 ## Deploy on a Linux VM (CentOS/RHEL)
 
-Backend (default port `4000`):
+### Backend (default port `4000`)
 
 ```bash
 cd backend
-chmod +x start.sh stop.sh
-./start.sh              # install deps + start in background
+chmod +x build.sh start.sh stop.sh
+./build.sh              # build step: install production deps (npm ci --omit=dev)
+./start.sh              # deploy step: start in background (nohup + PID)
 ./stop.sh               # stop it again
 # custom port: PORT=4100 ./start.sh
 ```
 
-Frontend (built and served by Nginx on port `8080`):
+`start.sh` no longer installs dependencies — run `./build.sh` first.
+
+### Frontend (built with Vite, served by Nginx on port `8080`)
+
+Two steps — build, then deploy:
 
 ```bash
 cd frontend
-chmod +x start.sh stop.sh
-./start.sh              # npm ci + build + deploy to /var/www/ecommerce-mall + reload Nginx
-./stop.sh               # remove the Nginx site and reload
+chmod +x build.sh deploy.sh stop.sh
 
-# Tell the browser where the backend API lives (required for remote access):
-BACKEND_URL=http://<vm-ip>:4000 ./start.sh
+# 1) Build step: produces ./dist
+./build.sh
+
+# 2) Deploy step: publish the artifact to Nginx
+./deploy.sh                                   # deploy ./dist (default)
+./deploy.sh --dist /path/to/dist              # deploy a copied build directory
+./deploy.sh --dist /path/to/dist.tar.gz       # deploy an archive (.tar.gz/.tgz/.tar/.zip)
+./stop.sh                                      # remove the Nginx site and reload
+```
+
+Because build and deploy are separate, you can build on a CI/build machine, transfer the
+artifact (`dist/` directory or a `.tar.gz`), and run `deploy.sh --dist <artifact>` on the target VM.
+
+Tell the browser where the backend API lives (required for remote access):
+
+```bash
+BACKEND_URL=http://<vm-ip>:4000 ./deploy.sh
 ```
 
 Then open `http://<vm-ip>:8080/`.
 
-- `start.sh` builds the SPA, copies `dist` to `/var/www/ecommerce-mall`, generates `config.js`
+- `build.sh` installs dependencies and runs `npm run build`, producing `frontend/dist/`.
+  It does not touch Nginx or the web root.
+- `deploy.sh` copies the build artifact to `/var/www/ecommerce-mall`, generates `config.js`
   with `window.__APP_CONFIG__.API_BASE_URL = "<BACKEND_URL>"`, installs
   `/etc/nginx/conf.d/ecommerce-mall.conf`, and reloads Nginx.
-- If `BACKEND_URL` is omitted, the script defaults to `http://<primary-vm-ip>:4000`.
+- `deploy.sh` accepts `--dist <dir|archive>`, or the env vars `DIST_DIR` / `DIST_ARCHIVE`.
+  It validates the artifact by checking for `index.html`.
+- If `BACKEND_URL` is omitted, the deploy script defaults to `http://<primary-vm-ip>:4000`.
 - The backend enables CORS (`*`), so the browser calls it directly.
 - The frontend talks to the backend through `window.__APP_CONFIG__.API_BASE_URL`
   (read in `src/api/http.js`); leave it empty to use same-origin relative `/api` if you
