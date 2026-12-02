@@ -1,0 +1,11 @@
+node_modules
+npm-debug.log*
+*.log
+*.pid
+.env
+.git
+.gitignore
+build.sh
+start.sh
+stop.sh
+README.md

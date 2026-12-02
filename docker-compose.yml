@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    image: ecommerce-mall-backend:latest
+    container_name: ecommerce-backend
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    image: ecommerce-mall-frontend:latest
+    container_name: ecommerce-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped

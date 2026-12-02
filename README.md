@@ -4,6 +4,27 @@ A minimal e-commerce demo with a separate frontend and backend. The backend has 
 
 Build and deploy are **separate steps** for both frontend and backend: a `build.sh` produces the artifact / installs dependencies, and a separate script publishes or starts it. This lets you build once and deploy to one or more target machines.
 
+## Docker Compose (this branch)
+
+This branch packages the frontend and backend as a `docker-compose` stack — no Nginx install or Node runtime needed on the host, only Docker.
+
+```bash
+# build images and start both services
+docker compose up -d --build
+
+# frontend: http://localhost:8080   (Nginx serves the SPA and proxies /api -> backend)
+# backend : http://localhost:4000   (direct API access)
+
+docker compose logs -f     # follow logs
+docker compose down        # stop and remove containers
+```
+
+How it works:
+- `backend/Dockerfile` — Node 20 (alpine), installs production deps, runs `node src/index.js` on port 4000.
+- `frontend/Dockerfile` — multi-stage: builds the Vite SPA with Node 20, then serves `dist` with `nginx:alpine`.
+- `frontend/nginx.docker.conf` — serves the SPA (history-mode fallback) and reverse-proxies `/api/` to `backend:4000`, so the browser uses same-origin `/api` (no `config.js` API URL needed).
+- `docker-compose.yml` — maps frontend `8080:80` and backend `4000:4000`.
+
 ## Tech Stack
 
 - **Frontend**: Vue 3 + Vite + Element Plus + Pinia + Vue Router (native `fetch`, no extra HTTP library)
